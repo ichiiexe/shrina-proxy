@@ -142,7 +142,7 @@ app.get('/proxy', async (c) => {
     if (cached) {
       c.header('Content-Type', cached.contentType);
       c.header('X-Cache', 'HIT');
-      return c.body(cached.content);
+      return c.body(typeof cached.content === 'string' ? cached.content : cached.content as any);
     }
 
     // Proxy the request
@@ -241,7 +241,7 @@ app.get('/proxy', async (c) => {
       c.header('Content-Length', contentLength.toString());
     }
 
-    return c.body(content);
+    return c.body(typeof content === 'string' ? content : content as any);
   } catch (error) {
     logger.error({
       type: 'proxy-error',
