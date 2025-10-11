@@ -18,7 +18,7 @@ workers_dev = true
 
 # Environment variables
 [env.production]
-name = "m3u8-proxy-production"
+name = 'shrina-proxy2'
 
 [env.production.vars]
 NODE_ENV = "production"
