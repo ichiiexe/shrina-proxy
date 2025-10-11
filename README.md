@@ -1,388 +1,416 @@
-# Shrina Proxy
+# M3U8 Proxy
 
-A powerful and efficient CORS proxy server built with Express.js and TypeScript, specifically designed to handle streaming media formats like M3U8 playlists, MPEG-TS segments, and various other media formats.
+🎬 **Lightweight M3U8/HLS proxy with domain-specific anti-hotlinking support**
 
-## Features
+A streamlined, production-ready proxy server for HLS/M3U8 streams that automatically handles anti-hotlinking protection, URL rewriting, content decompression, and caching.
 
-- **Full CORS Support**: Handles preflight requests and sets appropriate headers for cross-origin requests
-- **Multiple URL Formats**: Support for query parameters, path parameters, and base64-encoded URLs
-- **Advanced Media Handling**:
-  - Intelligent processing for M3U8 playlists with automatic URL rewriting
-  - Special handling for TS segments, subtitles, and other streaming formats
-  - Automatic detection of content types based on binary signatures
-- **Comprehensive Compression Support**:
-  - Built-in support for GZIP, Brotli, Zstandard (ZSTD), and Deflate compression
-  - Automatic compression format detection based on magic bytes
-- **Anti-Hotlinking Protection Bypass**:
-  - Domain-specific header templates for common streaming services
-  - Intelligent referrer and origin handling for media CDNs
-- **Performance Optimizations**:
-  - Worker thread pool for resource-intensive tasks like decompression
-  - Efficient memory usage for streaming large files
-  - Intelligent caching system with size and TTL controls
-- **Security Features**:
-  - URL validation with customizable rules
-  - Optional domain whitelisting
-  - Request size limits and timeouts
-- **Detailed Monitoring**:
-  - Comprehensive logging with customizable levels
-  - Performance metrics and statistics endpoints
-  - Detailed error handling with clear messages
+## ✨ Features
 
-## Installation
+- **M3U8/HLS Proxying**: Automatically detects and processes M3U8 playlists
+- **URL Rewriting**: Rewrites all segment URLs to proxy through the server
+- **Anti-Hotlinking Bypass**: Domain-specific header injection (Origin, Referer, User-Agent)
+- **Content Decompression**: Automatic handling of gzip, deflate, and brotli
+- **In-Memory Caching**: Built-in caching with configurable TTL
+- **CORS Enabled**: Full CORS support for cross-origin requests
+- **Zero Configuration**: Works out of the box with sensible defaults
+- **Docker Ready**: Production-ready Docker and Docker Compose setup
+- **Health Checks**: Built-in health check and monitoring endpoints
+- **TypeScript**: Fully typed for better development experience
+
+## 🚀 Quick Start
+
+### Local Development
 
 ```bash
-# Clone the repository
-git clone https://github.com/xciphertv/shrina-proxy.git
-cd shrina-proxy
-
 # Install dependencies
 npm install
 
-# Create .env file from example
+# Copy environment file
 cp .env.example .env
 
-# Build the project
+# Start development server
+npm run dev
+```
+
+The server will start on `http://localhost:3000`
+
+### Docker Deployment
+
+```bash
+# Build and run with Docker Compose
+docker-compose up -d
+
+# Or build and run manually
+docker build -t m3u8-proxy .
+docker run -p 3000:3000 --env-file .env m3u8-proxy
+```
+
+### Production Deployment
+
+```bash
+# Build TypeScript
 npm run build
 
-# Start the server
+# Start production server
 npm start
 ```
 
-## Usage
+## 📖 Usage
 
-The proxy supports multiple ways to specify target URLs:
-
-### 1. Query Parameter
-
-```
-http://localhost:3000/proxy?url=https://example.com/video.m3u8
-```
-
-### 2. Path Parameter
-
-```
-http://localhost:3000/proxy/https://example.com/video.m3u8
-```
-
-### 3. Base64-Encoded Parameter
-
-Useful for complex URLs with special characters:
-
-```
-http://localhost:3000/proxy/base64/aHR0cHM6Ly9leGFtcGxlLmNvbS92aWRlby5tM3U4
-```
-
-### Streaming Media Support
-
-Shrina Proxy has specialized handling for various streaming media formats:
-
-- **HLS Playlists**: Automatically processes M3U8 playlists to rewrite all segment URLs
-- **MPEG-TS Segments**: Handles TS segments with proper content type detection
-- **WebVTT Subtitles**: Processes VTT files to rewrite image URLs
-- **Image Segments**: Some services use JPG extensions for TS segments - Shrina handles this correctly
-
-Example for proxying an HLS stream:
-
-```
-http://localhost:3000/proxy?url=https://streaming-site.com/master.m3u8
-```
-
-## Configuration
-
-The proxy is configured using environment variables:
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `PORT` | Server port | `3000` |
-| `NODE_ENV` | Environment mode | `development` |
-| `LOG_LEVEL` | Logging level | `info` |
-| `PROXY_BASE` | Base path for proxy routes | `/proxy` |
-| `MAX_REQUEST_SIZE` | Max request size in bytes | `8192` (8KB) |
-| `REQUEST_TIMEOUT` | Request timeout in milliseconds | `30000` (30s) |
-| `ENABLE_DOMAIN_WHITELIST` | Enable domain whitelist | `false` |
-| `ALLOWED_DOMAINS` | Comma-separated list of allowed domains | `*` (all) |
-| `ALLOWED_ORIGINS` | CORS allowed origins | `*` (all) |
-| `ENABLE_CACHE` | Enable response caching | `true` |
-| `CACHE_TTL` | Cache TTL in seconds | `300` (5 min) |
-| `CACHE_CHECK_PERIOD` | Cache cleanup interval in seconds | `600` (10 min) |
-| `CACHE_MAX_ITEMS` | Maximum number of cached items | `1000` |
-| `CACHE_MAX_SIZE` | Maximum cache size in bytes | `104857600` (100MB) |
-| `USE_WORKER_THREADS` | Enable worker threads for decompression | `true` |
-| `WORKER_THREADS` | Number of worker threads (0 = auto) | `0` |
-| `ENABLE_STREAMING` | Enable optimized streaming for large files | `true` |
-| `STREAM_SIZE_THRESHOLD` | Size threshold for streaming mode in bytes | `1048576` (1MB) |
-
-## API Endpoints
-
-### Status Endpoints
-
-- **GET /proxy/status**: Get server status and resource usage
-  ```json
-  {
-    "status": "ok",
-    "version": "0.2.0",
-    "uptime": 3654.8,
-    "timestamp": "2025-05-01T15:30:45.123Z",
-    "environment": "production",
-    "memory": {
-      "rss": 56.23,
-      "heapTotal": 32.75,
-      "heapUsed": 27.12,
-      "external": 2.34
-    }
-  }
-  ```
-
-- **GET /proxy/cache/stats**: Get cache statistics
-  ```json
-  {
-    "status": "ok",
-    "data": {
-      "enabled": true,
-      "size": "45.2 MB",
-      "maxSize": "100 MB",
-      "items": 328,
-      "maxItems": 1000,
-      "hitRatio": "0.78",
-      "hits": 1249,
-      "misses": 352
-    },
-    "timestamp": "2025-05-01T15:30:45.123Z"
-  }
-  ```
-
-- **POST /proxy/cache/clear**: Clear the cache
-  ```json
-  {
-    "status": "ok",
-    "message": "Cache cleared successfully",
-    "timestamp": "2025-05-01T15:30:45.123Z"
-  }
-  ```
-
-- **GET /proxy/workers/stats**: Get worker thread statistics
-  ```json
-  {
-    "status": "ok",
-    "data": {
-      "enabled": true,
-      "threadsAvailable": 8,
-      "threadsRunning": 3,
-      "maxThreads": 8,
-      "queueSize": 0
-    },
-    "timestamp": "2025-05-01T15:30:45.123Z"
-  }
-  ```
-
-- **GET /proxy/metrics**: Get performance metrics
-  ```json
-  {
-    "status": "ok",
-    "data": {
-      "server": {
-        "uptime": "2 hr 45 min",
-        "system": {
-          "uptime": "5 days 7 hr",
-          "cpus": 8,
-          "loadAvg": [1.25, 0.86, 0.52],
-          "memory": {
-            "total": "16 GB",
-            "used": "8.7 GB",
-            "free": "7.3 GB",
-            "usedPercent": "54.38%"
-          },
-          "platform": "linux",
-          "arch": "x64"
-        },
-        "process": {
-          "uptime": "2 hr 45 min",
-          "pid": 12345,
-          "memory": {
-            "rss": "56.23 MB",
-            "heapTotal": "32.75 MB",
-            "heapUsed": "27.12 MB",
-            "external": "2.34 MB"
-          },
-          "versions": {
-            "node": "v18.16.0"
-          }
-        }
-      },
-      "requests": {
-        "total": 1601,
-        "success": 1578,
-        "error": 23,
-        "successRate": "98.56%"
-      },
-      "performance": {
-        "avgResponseTime": "187 ms",
-        "maxResponseTime": "3.24 sec",
-        "throughput": {
-          "bytesIn": "24.7 MB",
-          "bytesOut": "458.2 MB",
-          "totalTransferred": "482.9 MB"
-        }
-      },
-      "features": {
-        "streaming": {
-          "requests": 421,
-          "totalSize": "387.5 MB",
-          "avgSize": "920.4 KB"
-        },
-        "cache": {
-          "hits": 1249,
-          "misses": 352,
-          "hitRatio": "78.01%"
-        },
-        "workers": {
-          "tasks": 1892,
-          "errors": 7,
-          "successRate": "99.63%"
-        }
-      }
-    },
-    "timestamp": "2025-05-01T15:30:45.123Z"
-  }
-  ```
-
-- **POST /proxy/metrics/reset**: Reset performance metrics
-  ```json
-  {
-    "status": "ok",
-    "message": "Performance metrics reset successfully",
-    "timestamp": "2025-05-01T15:30:45.123Z"
-  }
-  ```
-
-## Development
+### Basic Proxy Request
 
 ```bash
-# Start development server with hot reloading
+curl "http://localhost:3000/proxy?url=https://example.com/playlist.m3u8"
+```
+
+### Using in HTML5 Video Player
+
+```html
+<video controls>
+  <source src="http://localhost:3000/proxy?url=https://example.com/playlist.m3u8" type="application/x-mpegURL">
+</video>
+```
+
+### Using with HLS.js
+
+```javascript
+const video = document.getElementById('video');
+const hls = new Hls();
+
+const proxyUrl = 'http://localhost:3000/proxy?url=' +
+                 encodeURIComponent('https://example.com/playlist.m3u8');
+
+hls.loadSource(proxyUrl);
+hls.attachMedia(video);
+```
+
+## 🔌 API Endpoints
+
+### `GET /`
+Root endpoint with server information and usage examples.
+
+### `GET /proxy?url=<target_url>`
+Main proxy endpoint. Fetches and processes the target URL.
+
+**Parameters:**
+- `url` (required): The URL to proxy (must be URL-encoded)
+
+**Example:**
+```bash
+curl "http://localhost:3000/proxy?url=https%3A%2F%2Fexample.com%2Fplaylist.m3u8"
+```
+
+### `GET /health`
+Health check endpoint that returns server status, uptime, memory usage, and cache stats.
+
+**Response:**
+```json
+{
+  "status": "healthy",
+  "uptime": 123.456,
+  "memory": {
+    "used": 45,
+    "total": 128
+  },
+  "cache": {
+    "size": 10,
+    "keys": 10
+  },
+  "timestamp": "2025-01-10T12:00:00.000Z"
+}
+```
+
+### `GET /cache/stats`
+Returns cache statistics.
+
+### `POST /cache/clear`
+Clears the cache.
+
+## ⚙️ Configuration
+
+Configuration is done via environment variables. Copy `.env.example` to `.env` and adjust values:
+
+```bash
+# Server Configuration
+PORT=3000                  # Server port
+HOST=0.0.0.0              # Server host (0.0.0.0 for all interfaces)
+NODE_ENV=production       # Environment (development|production)
+
+# Logging
+LOG_LEVEL=info            # Log level (trace|debug|info|warn|error|fatal)
+
+# Cache Settings
+CACHE_TTL=300             # Cache TTL in seconds (default: 5 minutes)
+
+# Request Configuration
+REQUEST_TIMEOUT=30000     # Request timeout in milliseconds (default: 30 seconds)
+```
+
+## 🌐 Domain Templates
+
+The proxy includes built-in support for many streaming domains with anti-hotlinking protection. Domains are automatically detected and appropriate headers are applied.
+
+### Supported Domains
+
+- **Krussdomi.com** and related domains
+- **Megacloud** family (megacloud.blog, megacloud.club, etc.)
+- **Cloudnestra.com** and CDN domains
+- **Embed.su** and CDN domains
+- **VidSrc** family
+- **Akamaized.net** and Cloudfront CDN
+- Many more...
+
+### Adding New Domains
+
+To add support for a new domain, edit `src/domain-templates.ts`:
+
+```typescript
+export const domainTemplates: DomainTemplate[] = [
+  // ... existing templates ...
+
+  // Add your new domain
+  {
+    pattern: /\.yourdomain\.com$/i,
+    origin: 'https://yourdomain.com',
+    referer: 'https://yourdomain.com/',
+    userAgent: 'Mozilla/5.0 ...', // Optional
+    additionalHeaders: {          // Optional
+      'x-custom-header': 'value'
+    }
+  },
+];
+```
+
+## 🐳 Docker Deployment
+
+### Using Docker Compose (Recommended)
+
+```bash
+# Start the service
+docker-compose up -d
+
+# View logs
+docker-compose logs -f
+
+# Stop the service
+docker-compose down
+```
+
+### Using Docker CLI
+
+```bash
+# Build image
+docker build -t m3u8-proxy .
+
+# Run container
+docker run -d \
+  --name m3u8-proxy \
+  -p 3000:3000 \
+  -e NODE_ENV=production \
+  -e PORT=3000 \
+  -e LOG_LEVEL=info \
+  m3u8-proxy
+
+# View logs
+docker logs -f m3u8-proxy
+
+# Stop container
+docker stop m3u8-proxy
+docker rm m3u8-proxy
+```
+
+## 📊 Monitoring
+
+### Health Check
+
+The `/health` endpoint provides server health information:
+
+```bash
+curl http://localhost:3000/health
+```
+
+### Cache Statistics
+
+Monitor cache performance:
+
+```bash
+curl http://localhost:3000/cache/stats
+```
+
+### Logs
+
+The server uses structured logging with Pino. In development, logs are pretty-printed:
+
+```
+[2025-01-10 12:00:00.000] INFO: M3U8 Proxy server started on http://0.0.0.0:3000
+[2025-01-10 12:00:01.123] INFO: Request completed
+    method: "GET"
+    path: "/proxy"
+    status: 200
+    duration: 456
+```
+
+## 🔒 Security Considerations
+
+- The proxy does not implement rate limiting (add middleware if needed)
+- All domains are allowed by default (configure domain whitelist if needed)
+- CORS is wide open (restrict origins in production if needed)
+- Consider adding authentication for production use
+- Monitor cache size in production environments
+
+## 🏗️ Architecture
+
+```
+┌─────────────┐
+│   Client    │
+└──────┬──────┘
+       │
+       │ GET /proxy?url=...
+       ↓
+┌─────────────┐
+│   Express   │
+│   Server    │
+└──────┬──────┘
+       │
+       ├─→ Cache Check
+       │
+       ├─→ Domain Template Matching
+       │      ↓
+       │   Header Generation
+       │      ↓
+       ├─→ Fetch Target URL
+       │      ↓
+       ├─→ Decompress Content
+       │      ↓
+       ├─→ Process M3U8
+       │      ↓
+       └─→ Cache & Return
+```
+
+## 📝 Examples
+
+### Proxy a simple M3U8 playlist
+
+```bash
+curl "http://localhost:3000/proxy?url=https://example.com/playlist.m3u8"
+```
+
+### Proxy a video segment
+
+```bash
+curl "http://localhost:3000/proxy?url=https://example.com/segment-001.ts" --output segment.ts
+```
+
+### Clear cache
+
+```bash
+curl -X POST http://localhost:3000/cache/clear
+```
+
+## 🛠️ Development
+
+### Project Structure
+
+```
+m3u8-proxy/
+├── src/
+│   ├── index.ts              # Main server
+│   ├── proxy.ts              # Proxy logic
+│   ├── cache.ts              # Cache implementation
+│   ├── config.ts             # Configuration
+│   ├── logger.ts             # Logging setup
+│   └── domain-templates.ts   # Domain patterns
+├── package.json
+├── tsconfig.json
+├── Dockerfile
+├── docker-compose.yml
+├── .env.example
+└── README.md
+```
+
+### Building
+
+```bash
+# Build TypeScript
+npm run build
+
+# Output will be in ./dist/
+```
+
+### Testing
+
+```bash
+# Start dev server
 npm run dev
 
-# Run tests
-npm run test
-
-# Run linter
-npm run lint
+# In another terminal, test endpoints
+curl http://localhost:3000/health
+curl "http://localhost:3000/proxy?url=https://example.com/test.m3u8"
 ```
 
-## Advanced Features
+## 🤝 Contributing
 
-### Domain Templates
+Contributions are welcome! Here are some ways you can contribute:
 
-Shrina Proxy includes a domain template system to bypass anti-hotlinking protection. The templates in `src/config/domain-templates.ts` define specific headers to use for different domains.
+1. Add support for new streaming domains
+2. Improve caching strategies
+3. Add rate limiting
+4. Add authentication support
+5. Improve documentation
 
-Example domain template:
+## 📄 License
 
-```typescript
-{
-  pattern: /\.kwikie\.ru$/i,
-  headers: {
-    'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:137.0) Gecko/20100101 Firefox/137.0',
-    'accept': '*/*',
-    'accept-language': 'en-US,en;q=0.5',
-    'sec-fetch-dest': 'empty',
-    'sec-fetch-mode': 'cors',
-    'sec-fetch-site': 'cross-site',
-  },
-  headersFn: (url: URL) => {
-    return {
-      'origin': 'https://kwik.si',
-      'referer': 'https://kwik.si/',
-    };
-  }
-}
+MIT License - feel free to use this in your projects!
+
+## 🙏 Acknowledgments
+
+Based on [Shrina Proxy](../README.md) v2 architecture, simplified for easier deployment and focused on M3U8/HLS streaming.
+
+## 🐛 Troubleshooting
+
+### Port already in use
+
+```bash
+# Change PORT in .env file
+PORT=3001
 ```
 
-Usage in requests:
-```
-http://localhost:3000/proxy?url=https://cdn.kwikie.ru/video123.m3u8
-```
-The proxy will automatically apply the correct headers to bypass the anti-hotlinking protection.
+### Cache growing too large
 
-### Custom Content Type Detection
+```bash
+# Reduce CACHE_TTL in .env
+CACHE_TTL=60
 
-The proxy can detect content types based on binary signatures, overriding incorrect content types returned by servers.
-
-Example of content type detection:
-
-```typescript
-// Detect MPEG-TS content even if served with an incorrect content type
-if (detectTransportStream(buffer)) {
-  return 'video/mp2t';
-}
+# Or clear cache via API
+curl -X POST http://localhost:3000/cache/clear
 ```
 
-Usage example for MPEG-TS segments with misleading extensions:
-```
-http://localhost:3000/proxy?url=https://example.com/segment-123-v1-a1.jpg
-```
+### Timeout errors
 
-In this case, if the content is actually a transport stream despite the `.jpg` extension, Shrina will correctly identify it as `video/mp2t`.
-
-### Adaptive Decompression
-
-Shrina automatically detects and handles various compression formats, even when content-encoding headers are incorrect or missing.
-
-Example compression formats supported:
-- GZIP (magic bytes: `0x1F 0x8B`)
-- Brotli
-- Zstandard (magic bytes: `0x28 0xB5 0x2F 0xFD`)
-- Deflate
-
-Example usage:
-```
-http://localhost:3000/proxy?url=https://example.com/compressed-content
+```bash
+# Increase REQUEST_TIMEOUT in .env
+REQUEST_TIMEOUT=60000
 ```
 
-If the server returns compressed content without correct headers, Shrina will:
-1. Detect the compression format based on magic bytes
-2. Decompress the content using the appropriate algorithm
-3. Remove the content-encoding header from the response
-4. Forward the decompressed content to the client
+### Domain not working
 
-### M3U8 Playlist Processing
+1. Check if domain is in `src/domain-templates.ts`
+2. Add the domain pattern if missing
+3. Rebuild and restart the server
 
-Shrina automatically processes M3U8 playlists to rewrite all URLs to pass through the proxy.
+## 📚 Additional Resources
 
-Example original M3U8 content:
-```
-#EXTM3U
-#EXT-X-VERSION:3
-#EXT-X-TARGETDURATION:10
-#EXT-X-MEDIA-SEQUENCE:0
-#EXT-X-KEY:METHOD=AES-128,URI="key.php?id=12345"
-segment-0.ts
-segment-1.ts
-https://cdn2.example.com/segment-2.ts
-```
+- [HLS Specification](https://datatracker.ietf.org/doc/html/rfc8216)
+- [HTTP Live Streaming (Apple)](https://developer.apple.com/streaming/)
+- [HLS.js Player](https://github.com/video-dev/hls.js/)
 
-After processing through Shrina:
-```
-#EXTM3U
-#EXT-X-VERSION:3
-#EXT-X-TARGETDURATION:10
-#EXT-X-MEDIA-SEQUENCE:0
-#EXT-X-KEY:METHOD=AES-128,URI="/proxy?url=https%3A%2F%2Fexample.com%2Fkey.php%3Fid%3D12345"
-/proxy?url=https%3A%2F%2Fexample.com%2Fsegment-0.ts
-/proxy?url=https%3A%2F%2Fexample.com%2Fsegment-1.ts
-/proxy?url=https%3A%2F%2Fcdn2.example.com%2Fsegment-2.ts
-```
+## 💬 Support
 
-This ensures that all segments and resources referenced in the playlist are also proxied through Shrina.
+For issues and questions:
+1. Check the troubleshooting section above
+2. Review the logs for error messages
+3. Open an issue on GitHub
 
-## License
+---
 
-MIT
-
-## Hosting Recommendations
-
-For those looking to deploy Shrina Proxy in a production environment, here are some recommended hosting options:
-
-- [Jink Host](https://clients.jink.host/aff.php?aff=7) - Affordable hosting with good performance for small to medium proxy deployments
-- [Hivelocity](https://my.hivelocity.net/sign-up?referralCode=JKUA) - Enterprise-grade dedicated servers for high-traffic or commercial proxy applications
-
-When choosing a hosting provider, consider factors like bandwidth limits, CPU resources, and geographic location to ensure optimal performance for your specific streaming needs.
+Made with ❤️ for the streaming community
