@@ -1,10 +1,11 @@
 # Cloudflare Workers configuration for M3U8 Proxy
 # Note: Hono works natively with Cloudflare Workers!
 
-name = "m3u8-proxy"
+name = "shrina-proxy"
 main = "src/index.ts"
-compatibility_date = "2024-01-01"
+compatibility_date = "2025-10-12"
 nodejs_compat = true
+minify = true
 
 # Workers Plan - Free tier: 100k requests/day
 # Paid tier: Unlimited requests
